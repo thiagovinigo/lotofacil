@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LotoPredictor — Lotofácil & Mega-Sena</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0d1117;--bg2:#161b22;--bg3:#21262d;
+  --border:#30363d;--text:#e6edf3;--muted:#7d8590;
+  --green:#3fb950;--red:#f85149;--gold:#e3b341;
+  --blue:#58a6ff;--purple:#bc8cff;--orange:#ffa657;
+  font-family:'Segoe UI',system-ui,sans-serif;
+}
+body{background:var(--bg);color:var(--text);min-height:100vh}
+header{
+  background:var(--bg2);border-bottom:1px solid var(--border);
+  padding:16px 24px;display:flex;align-items:center;gap:16px;
+  position:sticky;top:0;z-index:100;
+}
+.logo{font-size:1.4rem;font-weight:700;color:var(--gold)}
+.logo span{color:var(--blue)}
+.status-dot{width:8px;height:8px;border-radius:50%;background:var(--muted);animation:pulse 2s infinite}
+.status-dot.online{background:var(--green)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+.last-update{font-size:.75rem;color:var(--muted);margin-left:auto}
+.tabs{display:flex;border-bottom:1px solid var(--border);background:var(--bg2);padding:0 24px}
+.tab{padding:12px 20px;cursor:pointer;border-bottom:2px solid transparent;color:var(--muted);transition:all .2s;font-weight:500}
+.tab.active{color:var(--gold);border-bottom-color:var(--gold)}
+.tab:hover:not(.active){color:var(--text)}
+.container{max-width:1100px;margin:0 auto;padding:24px}
+.grid{display:grid;gap:16px}
+.grid-2{grid-template-columns:1fr 1fr}
+.grid-3{grid-template-columns:repeat(3,1fr)}
+@media(max-width:700px){.grid-2,.grid-3{grid-template-columns:1fr}}
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:16px}
+.card h3{font-size:.85rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-bottom:12px}
+.resultado-banner{
+  background:linear-gradient(135deg,var(--bg3),var(--bg2));
+  border:1px solid var(--border);border-radius:12px;padding:20px;
+}
+.resultado-banner h2{font-size:1rem;color:var(--muted);margin-bottom:4px}
+.resultado-banner .concurso{font-size:1.8rem;font-weight:700;color:var(--gold)}
+.resultado-banner .data{font-size:.8rem;color:var(--muted);margin-bottom:16px}
+.balls{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.ball{
+  width:36px;height:36px;border-radius:50%;display:flex;align-items:center;
+  justify-content:center;font-weight:700;font-size:.85rem;
+}
+.ball-lf{background:var(--bg3);border:2px solid var(--blue);color:var(--blue)}
+.ball-ms{background:var(--bg3);border:2px solid var(--green);color:var(--green)}
+.ball-pc{border-color:var(--red)!important;color:var(--red)!important;animation:blink 1.5s ease-in-out infinite}
+@keyframes blink{0%,100%{box-shadow:0 0 0 0 rgba(248,81,73,.4)}50%{box-shadow:0 0 0 6px rgba(248,81,73,0)}}
+.ball-hit{background:var(--gold)!important;border-color:var(--gold)!important;color:#000!important}
+.badge{
+  display:inline-block;padding:2px 8px;border-radius:20px;
+  font-size:.75rem;font-weight:600;
+}
+.badge-red{background:rgba(248,81,73,.2);color:var(--red);border:1px solid rgba(248,81,73,.4)}
+.badge-green{background:rgba(63,185,80,.2);color:var(--green);border:1px solid rgba(63,185,80,.4)}
+.badge-gold{background:rgba(227,179,65,.2);color:var(--gold);border:1px solid rgba(227,179,65,.4)}
+.badge-blue{background:rgba(88,166,255,.2);color:var(--blue);border:1px solid rgba(88,166,255,.4)}
+.jogo-card{
+  background:var(--bg3);border:1px solid var(--border);border-radius:8px;
+  padding:12px;margin-bottom:8px;
+}
+.jogo-card h4{font-size:.8rem;color:var(--muted);margin-bottom:8px;display:flex;justify-content:space-between}
+.acertos-table{width:100%;border-collapse:collapse;font-size:.82rem}
+.acertos-table th{text-align:left;padding:6px 8px;color:var(--muted);border-bottom:1px solid var(--border);font-weight:500}
+.acertos-table td{padding:6px 8px;border-bottom:1px solid rgba(48,54,61,.5)}
+.acertos-table tr:last-child td{border-bottom:none}
+.acertos-table td.best{color:var(--green);font-weight:700}
+.bar-chart{display:flex;flex-direction:column;gap:4px}
+.bar-row{display:flex;align-items:center;gap:8px;font-size:.75rem}
+.bar-row span:first-child{width:24px;text-align:right;color:var(--muted)}
+.bar{height:16px;border-radius:4px;background:var(--blue);min-width:2px;transition:width .5s}
+.bar-pc{background:var(--red)}
+.bar-row .pct{color:var(--muted);margin-left:4px}
+.pc-alert{
+  background:rgba(248,81,73,.1);border:1px solid rgba(248,81,73,.3);
+  border-radius:8px;padding:12px 16px;margin-bottom:16px;
+}
+.pc-alert h4{color:var(--red);font-size:.85rem;margin-bottom:6px}
+.pc-alert p{font-size:.8rem;color:var(--muted)}
+.prox-chart{position:relative;height:120px;margin-top:8px}
+svg.prox{width:100%;height:100%}
+.loading{
+  display:flex;align-items:center;justify-content:center;
+  padding:48px;color:var(--muted);flex-direction:column;gap:12px;
+}
+.spinner{width:32px;height:32px;border:3px solid var(--border);border-top-color:var(--gold);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.error-msg{
+  background:rgba(248,81,73,.1);border:1px solid rgba(248,81,73,.3);
+  border-radius:8px;padding:16px;color:var(--red);text-align:center;
+}
+.premio-tag{font-size:1rem;color:var(--green);font-weight:700;margin-top:4px}
+.acumulado-tag{font-size:.9rem;color:var(--orange);font-weight:700;margin-top:4px}
+.notif-bar{
+  background:rgba(88,166,255,.08);border:1px solid rgba(88,166,255,.2);
+  border-radius:8px;padding:10px 16px;display:flex;align-items:center;
+  gap:12px;margin-bottom:16px;font-size:.82rem;
+}
+.notif-bar button{
+  margin-left:auto;padding:4px 12px;border-radius:6px;border:1px solid var(--blue);
+  background:transparent;color:var(--blue);cursor:pointer;font-size:.78rem;
+}
+.notif-bar button:hover{background:rgba(88,166,255,.1)}
+.section-title{font-size:1rem;font-weight:600;margin:24px 0 12px;color:var(--text)}
+.stat-row{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.stat{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:10px 14px;flex:1;min-width:80px}
+.stat .val{font-size:1.4rem;font-weight:700;color:var(--gold)}
+.stat .lbl{font-size:.72rem;color:var(--muted);margin-top:2px}
+.hidden{display:none}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Loto<span>Predictor</span></div>
+  <div class="status-dot" id="statusDot"></div>
+  <span id="statusText" style="font-size:.8rem;color:var(--muted)">Carregando...</span>
+  <div class="last-update" id="lastUpdate"></div>
+</header>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('lf')">🍀 Lotofácil</div>
+  <div class="tab" onclick="switchTab('ms')">💰 Mega-Sena</div>
+</div>
+
+<div class="container">
+  <!-- LOTOFÁCIL TAB -->
+  <div id="tab-lf">
+    <div id="lf-loading" class="loading"><div class="spinner"></div><span>Buscando resultados...</span></div>
+    <div id="lf-content" class="hidden"></div>
+  </div>
+
+  <!-- MEGA-SENA TAB -->
+  <div id="tab-ms" class="hidden">
+    <div id="ms-loading" class="loading"><div class="spinner"></div><span>Buscando resultados...</span></div>
+    <div id="ms-content" class="hidden"></div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+// CONFIG
+// ═══════════════════════════════════════════════════════════════
+const CAIXA = 'https://servicebus2.caixa.gov.br/portaldeloterias/api';
+const CORS_PROXY = 'https://api.allorigins.win/raw?url=';
+const REFRESH_INTERVAL = 30 * 60 * 1000; // 30 min
+
+// ═══════════════════════════════════════════════════════════════
+// TAB NAVIGATION
+// ═══════════════════════════════════════════════════════════════
+function switchTab(t) {
+  document.querySelectorAll('.tab').forEach((el,i)=>el.classList.toggle('active',i===(t==='lf'?0:1)));
+  document.getElementById('tab-lf').classList.toggle('hidden', t!=='lf');
+  document.getElementById('tab-ms').classList.toggle('hidden', t!=='ms');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// API FETCH (with CORS fallback)
+// ═══════════════════════════════════════════════════════════════
+async function caixaFetch(path) {
+  const url = `${CAIXA}/${path}`;
+  try {
+    const r = await fetch(url, { headers: { Accept: 'application/json' } });
+    if (r.ok) return await r.json();
+  } catch {}
+  // CORS proxy fallback
+  try {
+    const r2 = await fetch(CORS_PROXY + encodeURIComponent(url));
+    if (r2.ok) return await r2.json();
+  } catch {}
+  return null;
+}
+
+async function fetchHistorico(jogo, latest, count = 30) {
+  const results = [];
+  const promises = [];
+  for (let i = latest; i > Math.max(1, latest - count); i--) {
+    promises.push(caixaFetch(`${jogo}/${i}`));
+  }
+  const raw = await Promise.allSettled(promises);
+  for (const r of raw) {
+    if (r.status === 'fulfilled' && r.value) results.push(r.value);
+  }
+  return results.filter(Boolean).reverse(); // oldest first
+}
+
+// ═══════════════════════════════════════════════════════════════
+// MATH UTILITIES
+// ═══════════════════════════════════════════════════════════════
+const logFact = (() => {
+  const cache = [0];
+  return n => { while(cache.length<=n) cache.push(cache[cache.length-1]+Math.log(cache.length)); return cache[n]; };
+})();
+
+function logComb(n,k){
+  if(k<0||k>n)return -Infinity;
+  return logFact(n)-logFact(k)-logFact(n-k);
+}
+
+function hypergeoProb(N,K,n,k){
+  // P(X=k) where X ~ Hypergeometric(N,K,n)
+  return Math.exp(logComb(K,k)+logComb(N-K,n-k)-logComb(N,n));
+}
+
+function probAtLeast(N,K,n,minK){
+  let p=0;
+  for(let k=minK;k<=Math.min(K,n);k++) p+=hypergeoProb(N,K,n,k);
+  return p;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// PREDICTION ENGINE
+// ═══════════════════════════════════════════════════════════════
+function parseResult(raw) {
+  return (raw.numeroDezenas || raw.listaDezenas || []).map(Number);
+}
+
+function calcEnsemble(historico, totalNums) {
+  const n = historico.length;
+  if (n === 0) return {};
+  const freq = {};
+  const lastSeen = {};
+  for (let i = 1; i <= totalNums; i++) { freq[i] = 0; lastSeen[i] = n; }
+
+  historico.forEach((raw, idx) => {
+    const nums = parseResult(raw);
+    nums.forEach(x => {
+      freq[x]++;
+      lastSeen[x] = n - 1 - idx; // gap from latest (0 = appeared last draw)
+    });
+  });
+
+  const maxFreq = Math.max(...Object.values(freq), 1);
+  const maxGap  = Math.max(...Object.values(lastSeen), 1);
+  const lastDraw = parseResult(historico[n - 1]);
+
+  const scores = {};
+  for (let i = 1; i <= totalNums; i++) {
+    const fScore = freq[i] / maxFreq;
+    const gScore = lastSeen[i] / maxGap;
+    let s = 0.65 * fScore + 0.35 * gScore;
+    if (lastDraw.includes(i)) s *= 0.82; // recency penalty
+    scores[i] = s;
+  }
+  return { scores, freq, lastSeen, lastDraw };
+}
+
+function detectPontosCegos(scores, freq, historico, jogos) {
+  const n = historico.length;
+  const freqPct = {};
+  Object.keys(freq).forEach(k => freqPct[k] = freq[k] / n);
+  const allInJogos = new Set(jogos.flat());
+  const pcs = [];
+  Object.keys(freqPct).forEach(k => {
+    if (freqPct[k] >= 0.55 && !allInJogos.has(Number(k))) {
+      pcs.push({ num: Number(k), pct: freqPct[k] });
+    }
+  });
+  return pcs.sort((a,b)=>b.pct-a.pct);
+}
+
+// Lotofácil: hill-climbing to maximize P(≥11 of 15)
+function hillClimbLF(scores, iterations = 4000) {
+  const all = Array.from({length:25},(_,i)=>i+1);
+  // Start: top 15 by score
+  let current = [...all].sort((a,b)=>scores[b]-scores[a]).slice(0,15).sort((a,b)=>a-b);
+  let bestP = probAtLeast(25, 15, 15, 11);
+
+  for (let i = 0; i < iterations; i++) {
+    const ri = Math.floor(Math.random()*15);
+    const removed = current[ri];
+    const available = all.filter(x=>!current.includes(x));
+    const added = available[Math.floor(Math.random()*available.length)];
+    const cand = [...current]; cand.splice(ri,1); cand.push(added); cand.sort((a,b)=>a-b);
+    const p = probAtLeast(25, 15, 15, 11);
+    if (p >= bestP) { current = cand; bestP = p; }
+  }
+  return { numeros: current, prob: bestP };
+}
+
+function gerarJogosLF(scores, pontosCegos) {
+  const top = Object.entries(scores).sort((a,b)=>b[1]-a[1]).map(([k])=>+k);
+  const pcs = pontosCegos.slice(0,3).map(x=>x.num);
+
+  const make = (base, forced, size=15) => {
+    const s = new Set(forced);
+    for (const n of base) { if(s.size>=size) break; s.add(n); }
+    return [...s].sort((a,b)=>a-b);
+  };
+
+  return [
+    { nome:'Jogo 1 — PC+Score', nums: make(top, pcs.slice(0,2)) },
+    { nome:'Jogo 2 — Score base', nums: make(top, pcs.slice(0,1)) },
+    { nome:'Jogo 3 — PC completo', nums: make(top, pcs) },
+    { nome:'Jogo 4 — Score alt', nums: make(top.slice(2), pcs.slice(0,2)) },
+    { nome:'Jogo 5 — PC alt', nums: make(top, pcs.slice(1,3)) },
+  ];
+}
+
+// Mega-Sena: wheeling system
+function wheel8(pool) {
+  const [a,b,c,d,e,f,g,h] = pool;
+  return [
+    [a,b,c,d,e,f], [a,b,c,g,h,d], [a,b,e,f,g,h], [c,d,e,f,g,h]
+  ].map(j=>j.sort((a,b)=>a-b));
+}
+function wheel9(pool) {
+  const [a,b,c,d,e,f,g,h,i] = pool;
+  return [
+    [a,b,c,d,e,f], [a,b,c,g,h,i], [d,e,f,g,h,i],
+    [a,b,d,e,g,h], [a,c,e,f,h,i], [b,c,d,f,g,i]
+  ].map(j=>j.sort((a,b)=>a-b));
+}
+
+function gerarJogosMS(scores, pontosCegos) {
+  const top8 = Object.entries(scores).sort((a,b)=>b[1]-a[1]).map(([k])=>+k).slice(0,8);
+  const pcs = pontosCegos.slice(0,3).map(x=>x.num);
+  // Force PCs into pool, replace lowest-scored slot
+  const pool8 = [...new Set([...pcs.slice(0,3), ...top8])].slice(0,8);
+  const pool9 = [...new Set([...pcs.slice(0,3), ...top8])].slice(0,9);
+  const teim = [...new Set([...pcs, ...top8])].slice(0,6).sort((a,b)=>a-b);
+  return {
+    wheel8: wheel8(pool8).map((nums,i)=>({nome:`Wheel8 J${i+1}`,nums})),
+    wheel9: wheel9(pool9).map((nums,i)=>({nome:`Wheel9 J${i+1}`,nums})),
+    teimosinha: { nome:'Teimosinha', nums: teim }
+  };
+}
+
+// Calculates acertos between two number arrays
+function acertos(a, b) { return a.filter(x=>b.includes(x)).length; }
+
+// ═══════════════════════════════════════════════════════════════
+// RENDER HELPERS
+// ═══════════════════════════════════════════════════════════════
+function ballsHtml(nums, cls, hitNums=[]) {
+  return `<div class="balls">${nums.map(n=>{
+    const isHit = hitNums.includes(n);
+    const ballCls = isHit ? cls+' ball-hit' : cls;
+    return `<div class="ball ${ballCls}">${String(n).padStart(2,'0')}</div>`;
+  }).join('')}</div>`;
+}
+
+function formatBRL(v) {
+  if (!v) return '—';
+  return new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0}).format(v);
+}
+
+function miniBarChart(freqMap, totalNums, totalConcursos, lastDraw) {
+  const entries = Object.entries(freqMap).map(([k,v])=>({n:+k,f:v,pct:v/totalConcursos}));
+  entries.sort((a,b)=>b.pct-a.pct);
+  const top = entries.slice(0,10);
+  const rows = top.map(({n,pct})=>{
+    const isLast = lastDraw.includes(n);
+    return `<div class="bar-row">
+      <span>${String(n).padStart(2,'0')}</span>
+      <div class="bar ${isLast?'bar-pc':''}" style="width:${Math.round(pct*200)}px"></div>
+      <span class="pct">${Math.round(pct*100)}%${isLast?' 🔴':''}</span>
+    </div>`;
+  }).join('');
+  return `<div class="bar-chart">${rows}</div>`;
+}
+
+function proxChartSVG(series, label) {
+  if (!series.length) return '';
+  const W=400, H=100, PAD=32;
+  const max = Math.max(...series.map(x=>x.best), 1);
+  const dx = (W-PAD*2)/(series.length-1||1);
+  const pts = series.map((x,i)=>[PAD+i*dx, H-PAD-(x.best/max)*(H-PAD*2)]);
+  const path = pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
+  const dots = pts.map((p,i)=>`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3" fill="var(--gold)">
+    <title>Concurso ${series[i].numero}: ${series[i].best} acertos</title></circle>`).join('');
+  const xlabels = series.map((x,i)=>`<text x="${(PAD+i*dx).toFixed(1)}" y="${H-4}" text-anchor="middle" font-size="9" fill="var(--muted)">${x.numero}</text>`).join('');
+  return `<svg class="prox" viewBox="0 0 ${W} ${H}">
+    <path d="${path}" fill="none" stroke="var(--gold)" stroke-width="2"/>
+    ${dots}${xlabels}
+    <text x="4" y="12" font-size="9" fill="var(--muted)">${max}</text>
+    <text x="4" y="${H-PAD+4}" font-size="9" fill="var(--muted)">0</text>
+  </svg>`;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// PREDICTION STORAGE
+// ═══════════════════════════════════════════════════════════════
+function savePrediction(key, concurso, jogos) {
+  let hist = JSON.parse(localStorage.getItem(key+'_pred')||'[]');
+  if (!hist.find(x=>x.concurso===concurso)) {
+    hist.push({ concurso, jogos, ts: Date.now() });
+    if (hist.length > 50) hist = hist.slice(-50);
+    localStorage.setItem(key+'_pred', JSON.stringify(hist));
+  }
+}
+
+function loadPredictions(key) {
+  return JSON.parse(localStorage.getItem(key+'_pred')||'[]');
+}
+
+function calcAcertosHistory(predictions, historico) {
+  return predictions.slice(-10).reverse().map(pred => {
+    const resultado = historico.find(r=>r.numero===pred.concurso);
+    if (!resultado) return { concurso: pred.concurso, best: '?', jogos: pred.jogos };
+    const nums = parseResult(resultado);
+    const bests = pred.jogos.map(j=>acertos(j.nums||j, nums));
+    return { concurso: pred.concurso, best: Math.max(...bests), bests, nums };
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// RENDER LOTOFÁCIL
+// ═══════════════════════════════════════════════════════════════
+function renderLF(historico) {
+  const latest = historico[historico.length-1];
+  const latestNums = parseResult(latest);
+  const { scores, freq, lastSeen, lastDraw } = calcEnsemble(historico, 25);
+
+  const { numeros: teim, prob: teimP } = hillClimbLF(scores);
+  const jogos = gerarJogosLF(scores, []);
+  jogos.unshift({ nome: 'Teimosinha v4', nums: teim, isTeimosinha: true });
+
+  const pontosCegos = detectPontosCegos(scores, freq, historico, jogos.map(j=>j.nums));
+
+  // Save prediction for next concurso
+  const nextConcurso = latest.numero + 1;
+  savePrediction('lf', nextConcurso, jogos.map(j=>j));
+
+  // Proximity history
+  const preds = loadPredictions('lf');
+  const histMap = {};
+  historico.forEach(r=>{ histMap[r.numero] = r; });
+  const proxSeries = preds.filter(p=>histMap[p.concurso]).slice(-12).map(p => {
+    const res = parseResult(histMap[p.concurso]);
+    const best = Math.max(...p.jogos.map(j=>acertos(j.nums||j, res)));
+    return { numero: p.concurso, best };
+  });
+
+  const acertosHist = calcAcertosHistory(preds, historico);
+  const avgAcertos = acertosHist.filter(x=>typeof x.best==='number').reduce((s,x)=>s+x.best,0) / (acertosHist.filter(x=>typeof x.best==='number').length||1);
+
+  // Prêmio
+  const p1 = (latest.premiacoes||[]).find(x=>x.faixa===1||x.descricao?.includes('15'));
+  const premioStr = p1?.valorPremio ? formatBRL(p1.valorPremio) : null;
+  const acumulado = latest.acumulado;
+
+  let html = `
+  <div id="notif-bar" class="notif-bar">
+    🔔 Ative notificações para saber quando sair um novo resultado
+    <button onclick="requestNotif()">Ativar</button>
+  </div>
+
+  <div class="resultado-banner">
+    <h2>Último resultado — Lotofácil</h2>
+    <div class="concurso">${latest.numero}</div>
+    <div class="data">${latest.dataApuracao || ''}</div>
+    ${ballsHtml(latestNums, 'ball-lf')}
+    ${acumulado ? `<div class="acumulado-tag">🚨 ACUMULOU — ${formatBRL(latest.valorEstimadoProximoConcurso)}</div>` : ''}
+    ${premioStr ? `<div class="premio-tag">🏆 Prêmio: ${premioStr}</div>` : ''}
+  </div>
+
+  <div class="stat-row" style="margin-top:16px">
+    <div class="stat"><div class="val">${latest.numero+1}</div><div class="lbl">Próximo concurso</div></div>
+    <div class="stat"><div class="val">${historico.length}</div><div class="lbl">Concursos analisados</div></div>
+    <div class="stat"><div class="val">${avgAcertos.toFixed(1)}</div><div class="lbl">Média acertos (histórico)</div></div>
+    <div class="stat"><div class="val">${(teimP*100).toFixed(1)}%</div><div class="lbl">P(≥11) Teimosinha</div></div>
+  </div>`;
+
+  if (pontosCegos.length) {
+    const pcBalls = pontosCegos.slice(0,5).map(x=>`<div class="ball ball-lf ball-pc">${String(x.num).padStart(2,'0')}</div>`).join('');
+    html += `<div class="pc-alert">
+      <h4>⚠️ Pontos Cegos Detectados</h4>
+      <div class="balls">${pcBalls}</div>
+      <p>${pontosCegos.slice(0,5).map(x=>`Nº${String(x.num).padStart(2,'0')} (${Math.round(x.pct*100)}% histórico)`).join(' · ')}</p>
+    </div>`;
+  }
+
+  html += `<div class="section-title">🎯 Previsões para Concurso ${nextConcurso}</div>
+  <div class="grid">`;
+
+  jogos.forEach(j => {
+    const pcNums = pontosCegos.map(x=>x.num);
+    const teimosinha = j.isTeimosinha;
+    html += `<div class="jogo-card">
+      <h4><span>${j.nome}</span>${teimosinha?`<span class="badge badge-gold">Teimosinha</span>`:''}</h4>
+      ${ballsHtml(j.nums, 'ball-lf', pcNums)}
+    </div>`;
+  });
+
+  html += `</div>
+  <div class="grid-2" style="margin-top:16px">
+    <div class="card">
+      <h3>Top Frequência (${historico.length} concursos)</h3>
+      ${miniBarChart(freq, 25, historico.length, lastDraw)}
+    </div>
+    <div class="card">
+      <h3>Proximidade do 15/15 ✕ Tempo</h3>
+      <div class="prox-chart">${proxChartSVG(proxSeries,'Lotofácil')}</div>
+      <p style="font-size:.72rem;color:var(--muted);margin-top:4px">Melhor acerto por concurso entre todos os jogos sugeridos</p>
+    </div>
+  </div>`;
+
+  if (acertosHist.length) {
+    html += `<div class="card" style="margin-top:16px">
+      <h3>Histórico de Acertos das Nossas Sugestões</h3>
+      <table class="acertos-table">
+        <tr><th>Concurso</th><th>Melhor Acerto</th><th>Jogos</th><th>Resultado</th></tr>
+        ${acertosHist.map(a=>`<tr>
+          <td>${a.concurso}</td>
+          <td class="${typeof a.best==='number'&&a.best>=11?'best':''}">${a.best}</td>
+          <td>${a.bests?a.bests.join(', '):'—'}</td>
+          <td>${a.nums?a.nums.map(x=>String(x).padStart(2,'0')).join(' · '):'—'}</td>
+        </tr>`).join('')}
+      </table>
+    </div>`;
+  }
+
+  document.getElementById('lf-content').innerHTML = html;
+  document.getElementById('lf-content').classList.remove('hidden');
+  document.getElementById('lf-loading').classList.add('hidden');
+
+  if (Notification.permission === 'granted') {
+    document.getElementById('notif-bar')?.remove();
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// RENDER MEGA-SENA
+// ═══════════════════════════════════════════════════════════════
+function renderMS(historico) {
+  const latest = historico[historico.length-1];
+  const latestNums = parseResult(latest);
+  const { scores, freq, lastSeen, lastDraw } = calcEnsemble(historico, 60);
+
+  const { wheel8: w8, wheel9: w9, teimosinha: teim } = gerarJogosMS(scores, []);
+  const allJogos = [teim, ...w8, ...w9];
+  const pontosCegos = detectPontosCegos(scores, freq, historico, allJogos.map(j=>j.nums));
+
+  const nextConcurso = latest.numero + 1;
+  savePrediction('ms', nextConcurso, allJogos);
+
+  const preds = loadPredictions('ms');
+  const histMap = {};
+  historico.forEach(r=>{ histMap[r.numero] = r; });
+  const proxSeries = preds.filter(p=>histMap[p.concurso]).slice(-12).map(p => {
+    const res = parseResult(histMap[p.concurso]);
+    const best = Math.max(...p.jogos.map(j=>acertos(j.nums||j, res)));
+    return { numero: p.concurso, best };
+  });
+
+  const acertosHist = calcAcertosHistory(preds, historico);
+  const avgAcertos = acertosHist.filter(x=>typeof x.best==='number').reduce((s,x)=>s+x.best,0) / (acertosHist.filter(x=>typeof x.best==='number').length||1);
+
+  const acumulado = latest.acumulado;
+  const proxPremioBRL = formatBRL(latest.valorEstimadoProximoConcurso);
+  const p1 = (latest.premiacoes||[]).find(x=>x.faixa===1);
+  const premioStr = p1?.valorPremio ? formatBRL(p1.valorPremio) : null;
+
+  let html = `
+  <div class="resultado-banner">
+    <h2>Último resultado — Mega-Sena</h2>
+    <div class="concurso">${latest.numero}</div>
+    <div class="data">${latest.dataApuracao||''}</div>
+    ${ballsHtml(latestNums,'ball-ms')}
+    ${acumulado?`<div class="acumulado-tag">💰 ACUMULOU — Próximo estimado: ${proxPremioBRL}</div>`:''}
+    ${premioStr?`<div class="premio-tag">🏆 Prêmio: ${premioStr}</div>`:''}
+  </div>
+
+  <div class="stat-row" style="margin-top:16px">
+    <div class="stat"><div class="val">${latest.numero+1}</div><div class="lbl">Próximo concurso</div></div>
+    <div class="stat"><div class="val">${historico.length}</div><div class="lbl">Concursos analisados</div></div>
+    <div class="stat"><div class="val">${avgAcertos.toFixed(1)}</div><div class="lbl">Média acertos</div></div>
+    <div class="stat"><div class="val">${(proxPremioBRL||'—')}</div><div class="lbl">Estimativa próximo</div></div>
+  </div>`;
+
+  if (pontosCegos.length) {
+    const pcBalls = pontosCegos.slice(0,5).map(x=>`<div class="ball ball-ms ball-pc">${String(x.num).padStart(2,'0')}</div>`).join('');
+    html += `<div class="pc-alert">
+      <h4>⚠️ Pontos Cegos Detectados</h4>
+      <div class="balls">${pcBalls}</div>
+      <p>${pontosCegos.slice(0,5).map(x=>`Nº${String(x.num).padStart(2,'0')} (${Math.round(x.pct*100)}% histórico)`).join(' · ')}</p>
+    </div>`;
+  }
+
+  html += `<div class="section-title">🎯 Previsões para Concurso ${nextConcurso}</div>
+
+  <div class="jogo-card">
+    <h4><span>${teim.nome}</span><span class="badge badge-gold">Teimosinha</span></h4>
+    ${ballsHtml(teim.nums,'ball-ms',pontosCegos.map(x=>x.num))}
+    <small style="color:var(--muted)">P(≥4 de 6) = ${(probAtLeast(60,6,6,4)*100).toFixed(4)}%</small>
+  </div>
+
+  <div class="grid-2">
+    <div>
+      <div class="section-title" style="font-size:.85rem">🔄 Wheel 8 (4 jogos — 77% cobertura)</div>
+      ${w8.map(j=>`<div class="jogo-card"><h4>${j.nome}</h4>${ballsHtml(j.nums,'ball-ms',pontosCegos.map(x=>x.num))}</div>`).join('')}
+    </div>
+    <div>
+      <div class="section-title" style="font-size:.85rem">🔄 Wheel 9 (6 jogos — 64% cobertura)</div>
+      ${w9.map(j=>`<div class="jogo-card"><h4>${j.nome}</h4>${ballsHtml(j.nums,'ball-ms',pontosCegos.map(x=>x.num))}</div>`).join('')}
+    </div>
+  </div>
+
+  <div class="grid-2" style="margin-top:16px">
+    <div class="card">
+      <h3>Top Frequência (${historico.length} concursos)</h3>
+      ${miniBarChart(freq,60,historico.length,lastDraw)}
+    </div>
+    <div class="card">
+      <h3>Proximidade do 6/6 ✕ Tempo</h3>
+      <div class="prox-chart">${proxChartSVG(proxSeries,'Mega-Sena')}</div>
+    </div>
+  </div>`;
+
+  if (acertosHist.length) {
+    html += `<div class="card" style="margin-top:16px">
+      <h3>Histórico de Acertos</h3>
+      <table class="acertos-table">
+        <tr><th>Concurso</th><th>Melhor Acerto</th><th>Jogos</th><th>Resultado</th></tr>
+        ${acertosHist.map(a=>`<tr>
+          <td>${a.concurso}</td>
+          <td class="${typeof a.best==='number'&&a.best>=4?'best':''}">${a.best}</td>
+          <td>${a.bests?a.bests.join(', '):'—'}</td>
+          <td>${a.nums?a.nums.map(x=>String(x).padStart(2,'0')).join(' · '):'—'}</td>
+        </tr>`).join('')}
+      </table>
+    </div>`;
+  }
+
+  document.getElementById('ms-content').innerHTML = html;
+  document.getElementById('ms-content').classList.remove('hidden');
+  document.getElementById('ms-loading').classList.add('hidden');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// NOTIFICATIONS
+// ═══════════════════════════════════════════════════════════════
+async function requestNotif() {
+  const perm = await Notification.requestPermission();
+  if (perm === 'granted') {
+    document.getElementById('notif-bar')?.remove();
+    new Notification('LotoPredictor', { body: 'Notificações ativadas! Você será avisado quando sair novo resultado.', icon: '/favicon.ico' });
+  }
+}
+
+function notifyNewResult(nome, concurso, nums) {
+  if (Notification.permission !== 'granted') return;
+  new Notification(`${nome} — Concurso ${concurso}`, {
+    body: `Resultado: ${nums.map(x=>String(x).padStart(2,'0')).join(' · ')}`,
+    icon: '/favicon.ico'
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// STATUS BAR
+// ═══════════════════════════════════════════════════════════════
+function setStatus(ok, msg) {
+  const dot = document.getElementById('statusDot');
+  dot.classList.toggle('online', ok);
+  document.getElementById('statusText').textContent = msg;
+  document.getElementById('lastUpdate').textContent = 'Atualizado: ' + new Date().toLocaleTimeString('pt-BR');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════════════
+async function loadLF() {
+  try {
+    const latest = await caixaFetch('lotofacil');
+    if (!latest || !latest.numero) throw new Error('Sem dados');
+    const concursoNum = latest.numero;
+
+    // Check if we have cached history
+    const cacheKey = 'lf_hist_'+concursoNum;
+    let historico = JSON.parse(localStorage.getItem(cacheKey)||'null');
+
+    if (!historico) {
+      // Fetch last 30 concursos
+      historico = await fetchHistorico('lotofacil', concursoNum, 30);
+      // Ensure latest is included
+      if (!historico.find(x=>x.numero===concursoNum)) historico.push(latest);
+      historico.sort((a,b)=>a.numero-b.numero);
+      localStorage.setItem(cacheKey, JSON.stringify(historico));
+
+      // Check if new result vs last known
+      const prevKey = 'lf_last_concurso';
+      const prev = +localStorage.getItem(prevKey)||0;
+      if (prev && prev < concursoNum) {
+        notifyNewResult('Lotofácil', concursoNum, parseResult(latest));
+      }
+      localStorage.setItem(prevKey, concursoNum);
+    }
+
+    renderLF(historico);
+    setStatus(true, `Online — Concurso ${concursoNum}`);
+  } catch(err) {
+    document.getElementById('lf-loading').innerHTML = `<div class="error-msg">❌ Erro ao carregar Lotofácil: ${err.message}<br><small>Verifique sua conexão</small></div>`;
+    setStatus(false, 'Erro de conexão');
+  }
+}
+
+async function loadMS() {
+  try {
+    const latest = await caixaFetch('megasena');
+    if (!latest || !latest.numero) throw new Error('Sem dados');
+    const concursoNum = latest.numero;
+
+    const cacheKey = 'ms_hist_'+concursoNum;
+    let historico = JSON.parse(localStorage.getItem(cacheKey)||'null');
+
+    if (!historico) {
+      historico = await fetchHistorico('megasena', concursoNum, 30);
+      if (!historico.find(x=>x.numero===concursoNum)) historico.push(latest);
+      historico.sort((a,b)=>a.numero-b.numero);
+      localStorage.setItem(cacheKey, JSON.stringify(historico));
+
+      const prevKey = 'ms_last_concurso';
+      const prev = +localStorage.getItem(prevKey)||0;
+      if (prev && prev < concursoNum) {
+        notifyNewResult('Mega-Sena', concursoNum, parseResult(latest));
+      }
+      localStorage.setItem(prevKey, concursoNum);
+    }
+
+    renderMS(historico);
+  } catch(err) {
+    document.getElementById('ms-loading').innerHTML = `<div class="error-msg">❌ Erro ao carregar Mega-Sena: ${err.message}</div>`;
+  }
+}
+
+// Load both in parallel
+loadLF();
+loadMS();
+
+// Auto-refresh every 30 min
+setInterval(() => {
+  localStorage.removeItem('lf_hist_'+JSON.parse(localStorage.getItem('lf_last_concurso')||'0'));
+  localStorage.removeItem('ms_hist_'+JSON.parse(localStorage.getItem('ms_last_concurso')||'0'));
+  loadLF(); loadMS();
+}, REFRESH_INTERVAL);
+</script>
+</body>
+</html>

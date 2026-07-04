@@ -1,0 +1,10 @@
+{
+  "name": "lotopredictor",
+  "version": "1.0.0",
+  "description": "Previsões inteligentes para Lotofácil e Mega-Sena",
+  "private": true,
+  "scripts": {
+    "dev": "vercel dev",
+    "deploy": "vercel deploy --prod"
+  }
+}
